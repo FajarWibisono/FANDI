@@ -63,6 +63,7 @@ _DEFAULTS: Dict[str, Any] = {
     "val_results": {},
     "proj_results": {},
     "pdf_bytes": None,
+    "active_stock": None,
 }
 for _key, _value in _DEFAULTS.items():
     if _key not in st.session_state:
@@ -191,6 +192,47 @@ def recommendations() -> List[str]:
     return eligible[:3]
 
 
+def render_sidebar() -> None:
+    """Sidebar rekomendasi untuk navigasi cepat ke form valuasi."""
+    st.sidebar.markdown("## 🌿 Rekomendasi Screening")
+    if not st.session_state.ratio_data:
+        st.sidebar.caption("Jalankan screening untuk melihat rekomendasi.")
+        return
+
+    top = recommendations()
+    if not top:
+        st.sidebar.info(
+            "Belum ada saham yang memenuhi syarat rekomendasi. "
+            "Anda tetap bisa memilih saham di langkah Screening."
+        )
+        return
+
+    _, scores, _, coverage = ratios.evaluate_ratios(
+        st.session_state.ratio_data, {}, st.session_state.meta
+    )
+    st.sidebar.caption("Klik saham untuk langsung membuka form valuasi.")
+    for stock in top:
+        label = (
+            f"{stock} · skor {scores.get(stock, 0):.1f} "
+            f"· {coverage.get(stock, 0)}/{len(RATIO_KEYS)}"
+        )
+        if st.sidebar.button(label, key=f"sidebar_{stock}", use_container_width=True):
+            st.session_state.active_stock = stock
+            selected = list(st.session_state.selected)
+            if stock not in selected:
+                selected.append(stock)
+            st.session_state.selected = selected
+            st.session_state.pop("selected_widget", None)
+            st.session_state.step = 2
+            st.rerun()
+
+    st.sidebar.markdown("---")
+    st.sidebar.markdown(
+        "[📄 Data PER/PBV industri di IDX]"
+        "(https://www.idx.co.id/id/data-pasar/laporan-statistik/digital-statistic/)"
+    )
+
+
 # --------------------------------------------------------------------------- #
 # Step 1 - Screening
 # --------------------------------------------------------------------------- #
@@ -221,6 +263,9 @@ def render_screening() -> None:
             st.session_state.pdf_bytes = None
             top = recommendations()
             st.session_state.selected = top if top else list(ratio_data.keys())
+            st.session_state.active_stock = (
+                top[0] if top else (next(iter(ratio_data), None))
+            )
             st.session_state.pop("selected_widget", None)
             st.rerun()
 
@@ -285,6 +330,10 @@ def render_valuation() -> None:
         if st.button("← Kembali ke Screening"):
             goto(1)
         return
+
+    active = st.session_state.get("active_stock")
+    if active in selected:
+        selected = [active] + [stock for stock in selected if stock != active]
 
     tabs = st.tabs(selected)
     for index, stock in enumerate(selected):
@@ -378,6 +427,12 @@ def render_valuation() -> None:
 
             with right:
                 st.markdown("**Rata-rata industri** (auto-suggest dari peer, bisa dioverride)")
+                st.markdown(
+                    "📄 **Petunjuk:** ambil angka rata-rata PER dan PBV industri "
+                    "dari [Digital Statistic IDX]"
+                    "(https://www.idx.co.id/id/data-pasar/laporan-statistik/digital-statistic/) "
+                    "→ *Summary Financial Ratio by Industry*, lalu isi manual di bawah."
+                )
                 if st.button("🔎 Hitung median peer", key=f"peer_btn_{stock}"):
                     with st.spinner("Menghitung median peer..."):
                         peer_result = peers.median_peer_multiples(
@@ -671,6 +726,7 @@ def render_summary() -> None:
 # --------------------------------------------------------------------------- #
 
 step = st.session_state.step
+render_sidebar()
 step_bar(step)
 
 if step == 1:
