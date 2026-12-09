@@ -9,12 +9,13 @@ import pandas as pd
 import plotly.graph_objects as go
 
 
-NAVY = "#1a5276"
-BLUE = "#2980b9"
-GREEN = "#1e8449"
-ORANGE = "#d68910"
-RED = "#c0392b"
-GRAY = "#7f8c8d"
+NAVY = "#3F5234"
+BLUE = "#6B8E4E"
+GREEN = "#4F6B3A"
+ORANGE = "#8A6D3B"
+RED = "#B03A2E"
+GRAY = "#7F8C7A"
+PALE = "#F7F9F2"
 
 
 def _short(value: Optional[float]) -> str:
@@ -39,7 +40,7 @@ def score_chart(labels: Sequence[str], scores: Sequence[float]) -> go.Figure:
         yaxis_title="",
         height=max(260, 44 * len(labels)),
         margin=dict(l=10, r=30, t=50, b=10),
-        plot_bgcolor="#f8f9fb",
+        plot_bgcolor=PALE,
         paper_bgcolor="white",
     )
     fig.update_yaxes(autorange="reversed")
@@ -58,7 +59,7 @@ def range_chart(scenarios: pd.DataFrame, current_price: Optional[float]) -> Opti
     lows = valid["Batas Bawah"].tolist()
 
     fig = go.Figure()
-    colors = [BLUE, GREEN, ORANGE, "#8e44ad", "#16a085"]
+    colors = [BLUE, NAVY, GREEN, ORANGE, "#A7BE7A"]
     for index, (label, high, low) in enumerate(zip(labels, highs, lows)):
         fig.add_trace(go.Bar(
             name=label,
@@ -90,7 +91,7 @@ def range_chart(scenarios: pd.DataFrame, current_price: Optional[float]) -> Opti
         xaxis_title="",
         showlegend=False,
         height=420,
-        plot_bgcolor="#f8f9fb",
+        plot_bgcolor=PALE,
         paper_bgcolor="white",
         margin=dict(l=10, r=10, t=50, b=40),
     )
@@ -112,7 +113,7 @@ def projection_chart(frame: pd.DataFrame, current_price: Optional[float]) -> Opt
     ))
     fig.add_trace(go.Scatter(
         x=years, y=low, mode="lines", line=dict(width=0),
-        fill="tonexty", fillcolor="rgba(41,128,185,0.18)",
+        fill="tonexty", fillcolor="rgba(107,142,78,0.20)",
         name="Rentang", hoverinfo="skip",
     ))
     fig.add_trace(go.Scatter(
@@ -131,7 +132,7 @@ def projection_chart(frame: pd.DataFrame, current_price: Optional[float]) -> Opt
         xaxis_title="Tahun",
         yaxis_title="Harga",
         height=420,
-        plot_bgcolor="#f8f9fb",
+        plot_bgcolor=PALE,
         paper_bgcolor="white",
         margin=dict(l=10, r=10, t=50, b=40),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
@@ -173,7 +174,7 @@ def dividend_chart(frame: pd.DataFrame) -> Optional[go.Figure]:
         yaxis=dict(title="DPS"),
         yaxis2=dict(title="Kumulatif", overlaying="y", side="right", showgrid=False),
         height=400,
-        plot_bgcolor="#f8f9fb",
+        plot_bgcolor=PALE,
         paper_bgcolor="white",
         margin=dict(l=10, r=10, t=50, b=40),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),

@@ -32,17 +32,17 @@ st.markdown("""
 <style>
     .block-container {padding-top: 1.2rem; padding-bottom: 2rem;}
     .fandi-header {
-        background: linear-gradient(120deg, #123a56 0%, #1a5276 55%, #2980b9 100%);
+        background: linear-gradient(120deg, #2F4027 0%, #4F6B3A 55%, #6B8E4E 100%);
         color: white; border-radius: 16px; padding: 22px 26px; margin-bottom: 18px;
     }
     .fandi-header h1 {color: white; margin: 0 0 4px 0; font-size: 2.0rem;}
-    .fandi-header p {color: #d6e6f2; margin: 0; font-size: 0.95rem;}
+    .fandi-header p {color: #E9F0DF; margin: 0; font-size: 0.95rem;}
     .step-pill {
         display: inline-block; padding: 5px 12px; border-radius: 999px;
-        font-size: 0.82rem; margin-right: 6px; background: #eef4fa; color: #1a5276;
+        font-size: 0.82rem; margin-right: 6px; background: #F2F6EA; color: #3F5234;
     }
-    .step-pill.active {background: #1a5276; color: white; font-weight: 600;}
-    .metric-note {color: #566573; font-size: 0.85rem;}
+    .step-pill.active {background: #4F6B3A; color: white; font-weight: 600;}
+    .metric-note {color: #5E6B55; font-size: 0.85rem;}
 </style>
 """, unsafe_allow_html=True)
 

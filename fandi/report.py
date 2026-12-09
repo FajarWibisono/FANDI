@@ -69,7 +69,7 @@ def _range_png(scenarios: pd.DataFrame, current_price: Optional[float]):
         labels = valid["Skenario"].tolist()
         lows = valid["Batas Bawah"].astype(float).tolist()
         highs = valid["Batas Atas"].astype(float).tolist()
-        colors = ["#2980b9", "#1e8449", "#d68910", "#8e44ad", "#16a085"]
+        colors = ["#6B8E4E", "#3F5234", "#4F6B3A", "#8A6D3B", "#A7BE7A"]
         fig, ax = plt.subplots(figsize=(7.4, 3.0))
         for index, (label, low, high) in enumerate(zip(labels, lows, highs)):
             ax.barh(index, high - low, left=low,
@@ -81,7 +81,7 @@ def _range_png(scenarios: pd.DataFrame, current_price: Optional[float]):
         ax.invert_yaxis()
         if current_price:
             ax.axvline(current_price, color="black", linestyle="--", linewidth=1)
-        ax.set_title("Rentang Harga Tahun Depan", fontsize=10, color="#1a5276")
+        ax.set_title("Rentang Harga Tahun Depan", fontsize=10, color="#3F5234")
         ax.grid(axis="x", alpha=0.25)
         return _save_figure(fig)
     except Exception:
@@ -101,11 +101,11 @@ def _projection_png(frame: pd.DataFrame, current_price: Optional[float]):
         mid = frame["Harga Netral"].astype(float).tolist()
         high = frame["Harga Tinggi"].astype(float).tolist()
         fig, ax = plt.subplots(figsize=(7.4, 3.0))
-        ax.fill_between(years, low, high, color="#2980b9", alpha=0.18, label="Rentang")
-        ax.plot(years, mid, color="#2980b9", marker="o", linewidth=2, label="Netral")
+        ax.fill_between(years, low, high, color="#6B8E4E", alpha=0.18, label="Rentang")
+        ax.plot(years, mid, color="#6B8E4E", marker="o", linewidth=2, label="Netral")
         if current_price:
             ax.axhline(current_price, color="black", linestyle="--", linewidth=1)
-        ax.set_title("Proyeksi Harga 5 Tahun", fontsize=10, color="#1a5276")
+        ax.set_title("Proyeksi Harga 5 Tahun", fontsize=10, color="#3F5234")
         ax.set_xlabel("Tahun")
         ax.set_ylabel("Harga")
         ax.grid(alpha=0.25)
@@ -129,17 +129,17 @@ def _dividend_png(frame: pd.DataFrame):
         high = frame["DPS Tinggi"].astype(float).tolist()
         cumulative = frame["Kumulatif Netral"].astype(float).tolist()
         fig, ax = plt.subplots(figsize=(7.4, 3.0))
-        ax.bar(years, mid, color="#1e8449", alpha=0.85, label="DPS Netral")
+        ax.bar(years, mid, color="#4F6B3A", alpha=0.85, label="DPS Netral")
         ax.errorbar(years, mid,
                     yerr=[[max(0, m - l) for m, l in zip(mid, low)],
                           [max(0, h - m) for h, m in zip(high, mid)]],
-                    fmt="none", ecolor="#7f8c8d", capsize=3)
-        ax.set_title("Estimasi Dividen 5 Tahun", fontsize=10, color="#1a5276")
+                    fmt="none", ecolor="#7F8C7A", capsize=3)
+        ax.set_title("Estimasi Dividen 5 Tahun", fontsize=10, color="#3F5234")
         ax.set_xlabel("Tahun")
         ax.set_ylabel("DPS")
         ax.grid(axis="y", alpha=0.25)
         ax2 = ax.twinx()
-        ax2.plot(years, cumulative, color="#d68910", marker="o",
+        ax2.plot(years, cumulative, color="#8A6D3B", marker="o",
                  linewidth=2, label="Kumulatif")
         ax2.set_ylabel("Kumulatif")
         return _save_figure(fig)
@@ -164,10 +164,10 @@ def generate_pdf(results: List[Dict[str, Any]], generated_at: Optional[datetime]
         TableStyle,
     )
 
-    NAVY = colors.HexColor("#1a5276")
-    LIGHT = colors.HexColor("#eef4fa")
+    NAVY = colors.HexColor("#3F5234")
+    LIGHT = colors.HexColor("#F2F6EA")
     GRAY = colors.HexColor("#cccccc")
-    GREEN = colors.HexColor("#1e8449")
+    GREEN = colors.HexColor("#4F6B3A")
     RED = colors.HexColor("#c0392b")
 
     buffer = BytesIO()
