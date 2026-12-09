@@ -8,7 +8,8 @@ from fandi import report
 def test_generate_pdf_returns_pdf_bytes():
     scenarios = pd.DataFrame([
         {"Skenario": "Estimasi Netral", "Batas Atas": 1500.0,
-         "Batas Bawah": 1200.0, "_note": "contoh"},
+         "Batas Bawah": 1200.0,
+         "_note": "PER Tertinggi median=15.9x | PER Terendah median=8.7x (n=4)"},
     ])
     projection = pd.DataFrame([
         {"Tahun": 2026, "EPS": 100.0, "BVPS": 500.0,

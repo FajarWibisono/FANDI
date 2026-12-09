@@ -202,6 +202,8 @@ def generate_pdf(results: List[Dict[str, Any]], generated_at: Optional[datetime]
     normal = base["Normal"]
     small = ParagraphStyle("FandiSmall", parent=base["Normal"], fontSize=7.5,
                            textColor=colors.grey, leading=10)
+    note_cell = ParagraphStyle("FandiNoteCell", parent=base["Normal"], fontSize=7.4,
+                               textColor=colors.black, leading=9)
 
     def table(rows, widths, header=True, align_left_from=None):
         commands = [
@@ -344,11 +346,12 @@ def generate_pdf(results: List[Dict[str, Any]], generated_at: Optional[datetime]
             story.append(Paragraph("Rentang Harga Tahun Depan", heading_style))
             valuation_rows = [["Skenario", "Batas Bawah", "Batas Atas", "Keterangan"]]
             for _, row in scenarios.iterrows():
+                note_text = _esc(row.get("_note", "")).replace(" | ", "<br/>")
                 valuation_rows.append([
                     _ascii(row["Skenario"]),
                     _money(row["Batas Bawah"], currency) if pd.notna(row["Batas Bawah"]) else "N/A",
                     _money(row["Batas Atas"], currency) if pd.notna(row["Batas Atas"]) else "N/A",
-                    _ascii(row.get("_note", "")),
+                    Paragraph(note_text, note_cell),
                 ])
             story.append(table(
                 valuation_rows,
