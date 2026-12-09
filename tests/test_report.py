@@ -5,6 +5,18 @@ import pandas as pd
 from fandi import report
 
 
+def test_page1_disclaimer_has_seven_ordered_points():
+    points = report.PAGE1_DISCLAIMER
+    assert len(points) == 7
+    assert points[0].startswith("Bukan rekomendasi investasi")
+    assert "skenario berbasis asumsi" in points[1]
+    assert "input pengguna" in points[2]
+    assert "historis tidak menjamin" in points[3]
+    assert "Proyeksi 5 tahun" in points[4]
+    assert "Estimasi dividen" in points[5]
+    assert "kerugian modal" in points[6]
+
+
 def test_generate_pdf_returns_pdf_bytes():
     scenarios = pd.DataFrame([
         {"Skenario": "Estimasi Netral", "Batas Atas": 1500.0,

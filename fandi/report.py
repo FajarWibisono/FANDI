@@ -13,6 +13,44 @@ import pandas as pd
 from .constants import RATIO_KEYS
 
 
+PAGE1_DISCLAIMER = [
+    (
+        "Bukan rekomendasi investasi. Dokumen ini bersifat informatif dan "
+        "edukatif; tidak mempertimbangkan tujuan, profil risiko, atau kondisi "
+        "keuangan pembaca."
+    ),
+    (
+        "Semua angka adalah skenario berbasis asumsi, bukan prediksi pasti. "
+        "Hasil aktual dapat berbeda material akibat perubahan laba, harga, "
+        "kurs, dan kondisi pasar."
+    ),
+    (
+        "Nilai PER/PBV industri serta koreksi EPS/BVPS adalah input pengguna. "
+        "Akurasi hasil sangat bergantung pada kebenaran input tersebut."
+    ),
+    (
+        "Kinerja dan valuasi historis tidak menjamin kinerja masa depan. "
+        "Kelipatan pasar dapat naik/turun dan tidak harus kembali ke rata-rata "
+        "historis."
+    ),
+    (
+        "Proyeksi 5 tahun dan target harga sangat sensitif terhadap asumsi "
+        "pertumbuhan, margin, DPR, dan kelipatan valuasi. Perubahan kecil pada "
+        "asumsi dapat mengubah hasil secara signifikan."
+    ),
+    (
+        "Estimasi dividen tidak dijamin. Dividen bergantung pada laba, arus kas, "
+        "kebijakan DPR, dan persetujuan RUPS; dividen dapat turun atau tidak "
+        "dibagikan."
+    ),
+    (
+        "Harga saham dapat berfluktuasi dan berisiko menyebabkan kerugian modal. "
+        "Konsultasikan dengan penasihat keuangan berlisensi sesuai profil risiko "
+        "Anda."
+    ),
+]
+
+
 def _ascii(text: Any) -> str:
     return re.sub(r"[^\x00-\x7F]+", "", str(text)).strip()
 
@@ -204,6 +242,14 @@ def generate_pdf(results: List[Dict[str, Any]], generated_at: Optional[datetime]
                            textColor=colors.grey, leading=10)
     note_cell = ParagraphStyle("FandiNoteCell", parent=base["Normal"], fontSize=7.4,
                                textColor=colors.black, leading=9)
+    disclaimer_heading = ParagraphStyle(
+        "FandiDisclaimerHeading", parent=base["Normal"], fontSize=9,
+        textColor=NAVY, spaceBefore=2, spaceAfter=4, fontName="Helvetica-Bold",
+    )
+    disclaimer_style = ParagraphStyle(
+        "FandiDisclaimer", parent=base["Normal"], fontSize=7.3,
+        textColor=colors.HexColor("#3D4637"), leading=9, spaceAfter=2,
+    )
 
     def table(rows, widths, header=True, align_left_from=None):
         commands = [
@@ -287,6 +333,25 @@ def generate_pdf(results: List[Dict[str, Any]], generated_at: Optional[datetime]
                 _money(cumulative, currency) if cumulative is not None else "N/A",
             ])
         story.append(table(summary_rows, [width * x for x in (0.13, 0.10, 0.07, 0.07, 0.07, 0.07, 0.12, 0.13, 0.13)]))
+        story.append(Spacer(1, 0.55 * cm))
+
+        story.append(Paragraph("Catatan Penting &amp; Disclaimer", disclaimer_heading))
+        disclaimer_points = [
+            Paragraph(f"{index}. {_esc(text)}", disclaimer_style)
+            for index, text in enumerate(PAGE1_DISCLAIMER, 1)
+        ]
+        story.append(Table(
+            [[disclaimer_points]],
+            colWidths=[width],
+            style=TableStyle([
+                ("BACKGROUND", (0, 0), (-1, -1), LIGHT),
+                ("BOX", (0, 0), (-1, -1), 0.6, NAVY),
+                ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+                ("TOPPADDING", (0, 0), (-1, -1), 8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+            ]),
+        ))
         story.append(Spacer(1, 0.4 * cm))
 
     # --------------------------------------------------------- per saham ---
