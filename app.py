@@ -120,6 +120,13 @@ def show_df(frame: pd.DataFrame, **kwargs) -> None:
         st.dataframe(frame, use_container_width=True, **kwargs)
 
 
+def show_chart(fig: Any) -> None:
+    try:
+        st.plotly_chart(fig, width="stretch")
+    except TypeError:
+        st.plotly_chart(fig, use_container_width=True)
+
+
 def step_bar(current: int) -> None:
     labels = ["1 Screening", "2 Valuasi", "3 Proyeksi", "4 Ringkasan"]
     html = "".join(
@@ -233,7 +240,7 @@ def render_screening() -> None:
         frame["Saham"].tolist(),
         frame["Skor"].astype(float).tolist(),
     )
-    st.plotly_chart(chart, width="stretch")
+    show_chart(chart)
 
     top = recommendations()
     if top:
@@ -425,7 +432,21 @@ def render_valuation() -> None:
 
             range_chart = charts.range_chart(scenarios, info.get("price"))
             if range_chart is not None:
-                st.plotly_chart(range_chart, width="stretch")
+                show_chart(range_chart)
+
+            current_price = info.get("price")
+            upper_values = pd.to_numeric(scenarios["Batas Atas"], errors="coerce").dropna()
+            lower_values = pd.to_numeric(scenarios["Batas Bawah"], errors="coerce").dropna()
+            if current_price and not upper_values.empty and float(upper_values.max()) > 5 * current_price:
+                st.warning(
+                    "Hasil estimasi sangat tinggi (>5x harga saat ini). "
+                    "Periksa EPS/BVPS dan angka industri sebelum memakai estimasi."
+                )
+            if current_price and not lower_values.empty and float(lower_values.min()) < 0.2 * current_price:
+                st.info(
+                    "Sebagian skenario jauh di bawah harga saat ini. Ini bisa wajar "
+                    "jika laba sedang menurun, tetapi verifikasi data historisnya."
+                )
 
             st.session_state.val_results[stock] = {
                 "scenarios": scenarios,
@@ -508,7 +529,7 @@ def render_projection() -> None:
 
             projection_chart = charts.projection_chart(frame, summary.get("price"))
             if projection_chart is not None:
-                st.plotly_chart(projection_chart, width="stretch")
+                show_chart(projection_chart)
 
             dividends = result.get("dividends")
             if isinstance(dividends, pd.DataFrame) and not dividends.empty:
@@ -520,7 +541,7 @@ def render_projection() -> None:
                 show_df(display_div, hide_index=True)
                 dividend_chart = charts.dividend_chart(dividends)
                 if dividend_chart is not None:
-                    st.plotly_chart(dividend_chart, width="stretch")
+                    show_chart(dividend_chart)
                 cumulative = dividends["Kumulatif Netral"].iloc[-1]
                 st.caption(
                     f"Total dividen kumulatif 5 tahun (netral): "
