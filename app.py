@@ -129,7 +129,7 @@ def show_chart(fig: Any) -> None:
 
 
 def step_bar(current: int) -> None:
-    labels = ["1 Screening", "2 Valuasi", "3 Proyeksi", "4 Ringkasan"]
+    labels = ["1. Screening", "2. Valuasi", "3. Proyeksi", "4. Ringkasan"]
     html = "".join(
         f'<span class="step-pill{" active" if index + 1 == current else ""}">{label}</span>'
         for index, label in enumerate(labels)
@@ -216,7 +216,13 @@ def render_sidebar() -> None:
             f"{stock} · skor {scores.get(stock, 0):.1f} "
             f"· {coverage.get(stock, 0)}/{len(RATIO_KEYS)}"
         )
-        if st.sidebar.button(label, key=f"sidebar_{stock}", use_container_width=True):
+        clicked = st.sidebar.button(
+            label, key=f"sidebar_{stock}", use_container_width=True
+        )
+        sector = ((st.session_state.meta.get(stock) or {}).get("sector")
+                  or "Sektor tidak diketahui")
+        st.sidebar.caption(f"↳ Sektor: **{sector}**")
+        if clicked:
             st.session_state.active_stock = stock
             selected = list(st.session_state.selected)
             if stock not in selected:
@@ -289,7 +295,11 @@ def render_screening() -> None:
 
     top = recommendations()
     if top:
-        st.success("Rekomendasi awal: **" + ", ".join(top) + "**")
+        st.markdown("**Rekomendasi awal (lolos screening):**")
+        for stock in top:
+            sector = ((st.session_state.meta.get(stock) or {}).get("sector")
+                      or "Sektor tidak diketahui")
+            st.markdown(f"- **{stock}** — {sector}")
     else:
         st.warning(
             f"Tidak ada saham yang memenuhi syarat rekomendasi "
