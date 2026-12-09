@@ -24,7 +24,7 @@ from fandi.constants import (
     RATIO_KEYS,
 )
 from fandi.data import fetch_stock_data
-from fandi.report import generate_pdf
+from fandi.report import generate_html, generate_pdf
 
 st.set_page_config(page_title="FANDI", page_icon="📊", layout="wide")
 
@@ -63,6 +63,7 @@ _DEFAULTS: Dict[str, Any] = {
     "val_results": {},
     "proj_results": {},
     "pdf_bytes": None,
+    "html_report": None,
     "active_stock": None,
 }
 for _key, _value in _DEFAULTS.items():
@@ -267,6 +268,7 @@ def render_screening() -> None:
             st.session_state.val_results = {}
             st.session_state.proj_results = {}
             st.session_state.pdf_bytes = None
+            st.session_state.html_report = None
             top = recommendations()
             st.session_state.selected = top if top else list(ratio_data.keys())
             st.session_state.active_stock = (
@@ -636,6 +638,43 @@ def render_projection() -> None:
 # Step 4 - Ringkasan & PDF
 # --------------------------------------------------------------------------- #
 
+def build_report_results(selected: List[str]) -> List[Dict[str, Any]]:
+    results = []
+    for stock in selected:
+        info = st.session_state.meta.get(stock) or {}
+        data = info.get("data") or {}
+        proj = st.session_state.proj_results.get(stock) or {}
+        val = st.session_state.val_results.get(stock) or {}
+        evaluations, scores, good_counts, coverage = ratios.evaluate_ratios(
+            {stock: st.session_state.ratio_data.get(stock, {})},
+            {},
+            {stock: info},
+        )
+        notes = list(info.get("notes", [])) + list(proj.get("notes", []))
+        results.append({
+            "stock": stock,
+            "company_name": info.get("company_name") or stock,
+            "sector": info.get("sector") or "Unknown",
+            "period": str(info.get("period", ""))[:10],
+            "price": info.get("price"),
+            "currency": data.get("currency", "IDR"),
+            "metrics": {
+                "score": scores.get(stock, 0),
+                "coverage": coverage.get(stock, 0),
+                "good": good_counts.get(stock, 0),
+                "ratios": st.session_state.ratio_data.get(stock, {}),
+            },
+            "evaluations": evaluations.get(stock, {}),
+            "valuation": val,
+            "projection": proj,
+            "range_chart": val.get("range_chart"),
+            "projection_chart": proj.get("projection_chart"),
+            "dividend_chart": proj.get("dividend_chart"),
+            "notes": notes,
+        })
+    return results
+
+
 def render_summary() -> None:
     st.subheader("4. Ringkasan & Unduh Laporan")
     selected = st.session_state.selected
@@ -677,46 +716,25 @@ def render_summary() -> None:
         })
     show_df(pd.DataFrame(rows), hide_index=True)
 
-    if st.button("📄 Buat Laporan PDF", type="primary"):
-        results = []
-        for stock in selected:
-            info = st.session_state.meta.get(stock) or {}
-            data = info.get("data") or {}
-            proj = st.session_state.proj_results.get(stock) or {}
-            val = st.session_state.val_results.get(stock) or {}
-            evaluations, scores, good_counts, coverage = ratios.evaluate_ratios(
-                {stock: st.session_state.ratio_data.get(stock, {})},
-                {},
-                {stock: info},
-            )
-            notes = list(info.get("notes", [])) + list(proj.get("notes", []))
-            results.append({
-                "stock": stock,
-                "company_name": info.get("company_name") or stock,
-                "sector": info.get("sector") or "Unknown",
-                "period": str(info.get("period", ""))[:10],
-                "price": info.get("price"),
-                "currency": data.get("currency", "IDR"),
-                "metrics": {
-                    "score": scores.get(stock, 0),
-                    "coverage": coverage.get(stock, 0),
-                    "good": good_counts.get(stock, 0),
-                    "ratios": st.session_state.ratio_data.get(stock, {}),
-                },
-                "evaluations": evaluations.get(stock, {}),
-                "valuation": val,
-                "projection": proj,
-                "range_chart": val.get("range_chart"),
-                "projection_chart": proj.get("projection_chart"),
-                "dividend_chart": proj.get("dividend_chart"),
-                "notes": notes,
-            })
-        with st.spinner("Menyusun PDF..."):
-            try:
-                st.session_state.pdf_bytes = generate_pdf(results)
-            except Exception as exc:  # noqa: BLE001
-                st.session_state.pdf_bytes = None
-                st.error(f"Gagal membuat PDF: {exc}")
+    col_pdf, col_html = st.columns(2)
+    with col_pdf:
+        if st.button("📄 Buat Laporan PDF", type="primary", use_container_width=True):
+            results = build_report_results(selected)
+            with st.spinner("Menyusun PDF..."):
+                try:
+                    st.session_state.pdf_bytes = generate_pdf(results)
+                except Exception as exc:  # noqa: BLE001
+                    st.session_state.pdf_bytes = None
+                    st.error(f"Gagal membuat PDF: {exc}")
+    with col_html:
+        if st.button("🌐 Buat Laporan HTML", type="primary", use_container_width=True):
+            results = build_report_results(selected)
+            with st.spinner("Menyusun HTML..."):
+                try:
+                    st.session_state.html_report = generate_html(results)
+                except Exception as exc:  # noqa: BLE001
+                    st.session_state.html_report = None
+                    st.error(f"Gagal membuat HTML: {exc}")
 
     if st.session_state.get("pdf_bytes"):
         st.download_button(
@@ -724,6 +742,15 @@ def render_summary() -> None:
             data=st.session_state.pdf_bytes,
             file_name=f"FANDI_{dt.datetime.now():%Y%m%d}.pdf",
             mime="application/pdf",
+            type="primary",
+        )
+
+    if st.session_state.get("html_report"):
+        st.download_button(
+            "⬇️ Unduh Laporan HTML",
+            data=st.session_state.html_report.encode("utf-8"),
+            file_name=f"FANDI_{dt.datetime.now():%Y%m%d}.html",
+            mime="text/html",
             type="primary",
         )
 
