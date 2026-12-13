@@ -84,3 +84,23 @@ def test_generate_html_contains_report_sections_and_theme():
     assert "#4F6B3A" in html
     assert html.count("<li>") >= 7
     assert len(html) > 8000
+
+
+def test_screening_table_uses_all_analyzed_stocks():
+    selected = _sample_results()
+    other = dict(selected[0])
+    other["stock"] = "OTHER.JK"
+    other["company_name"] = "Other Company"
+    other["sector"] = "Energy"
+    html = report.generate_html(
+        selected, screening_results=selected + [other]
+    )
+    screening = html[html.index("Screening Saham"):html.index("Ringkasan Saham Terpilih")]
+    summary = html[html.index("Ringkasan Saham Terpilih"):]
+    assert "OTHER.JK" in screening
+    assert "OTHER.JK" not in summary
+
+    pdf = report.generate_pdf(
+        selected, screening_results=selected + [other]
+    )
+    assert pdf.startswith(b"%PDF")

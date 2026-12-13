@@ -675,6 +675,18 @@ def build_report_results(selected: List[str]) -> List[Dict[str, Any]]:
     return results
 
 
+def report_data(selected: List[str]):
+    """Kembalikan (hasil saham terpilih, hasil seluruh emiten screening)."""
+    all_stocks = [
+        stock for stock in st.session_state.stocks
+        if stock in st.session_state.ratio_data
+    ]
+    screening_results = build_report_results(all_stocks)
+    by_stock = {item["stock"]: item for item in screening_results}
+    results = [by_stock[stock] for stock in selected if stock in by_stock]
+    return results, screening_results
+
+
 def render_summary() -> None:
     st.subheader("4. Ringkasan & Unduh Laporan")
     selected = st.session_state.selected
@@ -719,19 +731,23 @@ def render_summary() -> None:
     col_pdf, col_html = st.columns(2)
     with col_pdf:
         if st.button("📄 Buat Laporan PDF", type="primary", use_container_width=True):
-            results = build_report_results(selected)
+            results, screening_results = report_data(selected)
             with st.spinner("Menyusun PDF..."):
                 try:
-                    st.session_state.pdf_bytes = generate_pdf(results)
+                    st.session_state.pdf_bytes = generate_pdf(
+                        results, screening_results=screening_results
+                    )
                 except Exception as exc:  # noqa: BLE001
                     st.session_state.pdf_bytes = None
                     st.error(f"Gagal membuat PDF: {exc}")
     with col_html:
         if st.button("🌐 Buat Laporan HTML", type="primary", use_container_width=True):
-            results = build_report_results(selected)
+            results, screening_results = report_data(selected)
             with st.spinner("Menyusun HTML..."):
                 try:
-                    st.session_state.html_report = generate_html(results)
+                    st.session_state.html_report = generate_html(
+                        results, screening_results=screening_results
+                    )
                 except Exception as exc:  # noqa: BLE001
                     st.session_state.html_report = None
                     st.error(f"Gagal membuat HTML: {exc}")

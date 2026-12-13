@@ -199,7 +199,8 @@ def _dividend_png(frame: pd.DataFrame):
 
 
 
-def generate_pdf(results: List[Dict[str, Any]], generated_at: Optional[datetime] = None) -> bytes:
+def generate_pdf(results: List[Dict[str, Any]], generated_at: Optional[datetime] = None,
+                 screening_results: Optional[List[Dict[str, Any]]] = None) -> bytes:
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -286,6 +287,7 @@ def generate_pdf(results: List[Dict[str, Any]], generated_at: Optional[datetime]
 
     story: List[Any] = []
     stamp = generated_at or datetime.now()
+    screening_source = screening_results if screening_results is not None else results
 
     # ---------------------------------------------------------------- cover ---
     story.append(Paragraph("FANDI", title_style))
@@ -312,23 +314,25 @@ def generate_pdf(results: List[Dict[str, Any]], generated_at: Optional[datetime]
 
     # ------------------------------------------------------------- ringkasan ---
     if results:
-        story.append(Paragraph("Screening Saham", heading_style))
-        story.append(Paragraph(
-            "Saham yang lolos screening fundamental: skor, coverage, dan rasio utama.",
-            small,
-        ))
-        screening_rows = [[
-            "Saham", "Sektor", "Skor", "Baik", "Coverage",
-            "ROE", "ROA", "DER", "P/E", "P/B", "P/S",
-        ]]
-        for row in _screening_rows(results):
-            screening_rows.append([_ascii(cell) for cell in row])
-        story.append(table(
-            screening_rows,
-            [width * x for x in (0.13, 0.13, 0.07, 0.06, 0.09,
-                                 0.09, 0.09, 0.08, 0.08, 0.08, 0.08)],
-        ))
-        story.append(Spacer(1, 0.45 * cm))
+        if screening_source:
+            story.append(Paragraph("Screening Saham", heading_style))
+            story.append(Paragraph(
+                "Seluruh emiten yang dianalisis pada tahap screening: skor, "
+                "coverage, dan rasio utama.",
+                small,
+            ))
+            screening_rows = [[
+                "Saham", "Sektor", "Skor", "Baik", "Coverage",
+                "ROE", "ROA", "DER", "P/E", "P/B", "P/S",
+            ]]
+            for row in _screening_rows(screening_source):
+                screening_rows.append([_ascii(cell) for cell in row])
+            story.append(table(
+                screening_rows,
+                [width * x for x in (0.13, 0.13, 0.07, 0.06, 0.09,
+                                     0.09, 0.09, 0.08, 0.08, 0.08, 0.08)],
+            ))
+            story.append(Spacer(1, 0.45 * cm))
 
         story.append(Paragraph("Ringkasan Saham Terpilih", heading_style))
         summary_rows = [[
@@ -1063,11 +1067,14 @@ def _html_stock(item: Dict[str, Any]) -> str:
 """
 
 
-def generate_html(results: List[Dict[str, Any]], generated_at: Optional[datetime] = None) -> str:
+def generate_html(results: List[Dict[str, Any]], generated_at: Optional[datetime] = None,
+                  screening_results: Optional[List[Dict[str, Any]]] = None) -> str:
     """Laporan HTML mandiri (tanpa aset eksternal) bertema hijau lumut."""
     stamp = generated_at or datetime.now()
     summary = _html_summary(results)
-    screening = _html_screening(results)
+    screening = _html_screening(
+        screening_results if screening_results is not None else results
+    )
     stocks = "".join(_html_stock(item) for item in results)
     disclaimer = "".join(
         f"<li>{_html(point)}</li>" for point in PAGE1_DISCLAIMER
@@ -1098,7 +1105,7 @@ def generate_html(results: List[Dict[str, Any]], generated_at: Optional[datetime
     <div class="section-head">
       <div>
         <h2>Screening Saham</h2>
-        <p class="section-sub">Hasil screening fundamental: skor, coverage, dan rasio utama.</p>
+        <p class="section-sub">Seluruh emiten yang dianalisis pada tahap screening: skor, coverage, dan rasio utama.</p>
       </div>
     </div>
     {screening}
