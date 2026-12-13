@@ -312,6 +312,24 @@ def generate_pdf(results: List[Dict[str, Any]], generated_at: Optional[datetime]
 
     # ------------------------------------------------------------- ringkasan ---
     if results:
+        story.append(Paragraph("Screening Saham", heading_style))
+        story.append(Paragraph(
+            "Saham yang lolos screening fundamental: skor, coverage, dan rasio utama.",
+            small,
+        ))
+        screening_rows = [[
+            "Saham", "Sektor", "Skor", "Baik", "Coverage",
+            "ROE", "ROA", "DER", "P/E", "P/B", "P/S",
+        ]]
+        for row in _screening_rows(results):
+            screening_rows.append([_ascii(cell) for cell in row])
+        story.append(table(
+            screening_rows,
+            [width * x for x in (0.13, 0.13, 0.07, 0.06, 0.09,
+                                 0.09, 0.09, 0.08, 0.08, 0.08, 0.08)],
+        ))
+        story.append(Spacer(1, 0.45 * cm))
+
         story.append(Paragraph("Ringkasan Saham Terpilih", heading_style))
         summary_rows = [[
             "Saham", "Harga", "Skor", "P/E", "P/B", "P/S",
@@ -834,6 +852,28 @@ def _ratio_suffix(key: str) -> str:
     return ""
 
 
+def _screening_rows(results: List[Dict[str, Any]]) -> List[List[str]]:
+    """Baris tabel screening: skor, coverage, dan rasio utama."""
+    rows = []
+    for item in results:
+        metrics = item.get("metrics") or {}
+        ratios = metrics.get("ratios") or {}
+        rows.append([
+            item.get("stock", ""),
+            item.get("sector") or "Unknown",
+            f"{metrics.get('score', 0):.1f}",
+            str(metrics.get("good", 0)),
+            f"{metrics.get('coverage', 0)}/17",
+            f"{ratios.get('ROE'):.1f}%" if ratios.get("ROE") is not None else "N/A",
+            f"{ratios.get('ROA'):.1f}%" if ratios.get("ROA") is not None else "N/A",
+            f"{ratios.get('DER'):.2f}" if ratios.get("DER") is not None else "N/A",
+            f"{ratios.get('P/E'):.2f}" if ratios.get("P/E") is not None else "N/A",
+            f"{ratios.get('P/B'):.2f}" if ratios.get("P/B") is not None else "N/A",
+            f"{ratios.get('P/S'):.2f}" if ratios.get("P/S") is not None else "N/A",
+        ])
+    return rows
+
+
 def _html_summary(results: List[Dict[str, Any]]) -> str:
     if not results:
         return ""
@@ -870,6 +910,18 @@ def _html_summary(results: List[Dict[str, Any]]) -> str:
     return _html_table(
         ["Saham", "Sektor", "Harga", "Skor", "P/E", "P/B", "P/S",
          "Target 1 th", "Proyeksi 5 th", "Div. kumulatif"],
+        rows, right_from=2,
+    )
+
+
+def _html_screening(results: List[Dict[str, Any]]) -> str:
+    rows = [
+        [_html(cell) for cell in row]
+        for row in _screening_rows(results)
+    ]
+    return _html_table(
+        ["Saham", "Sektor", "Skor", "Baik", "Coverage",
+         "ROE", "ROA", "DER", "P/E", "P/B", "P/S"],
         rows, right_from=2,
     )
 
@@ -1015,6 +1067,7 @@ def generate_html(results: List[Dict[str, Any]], generated_at: Optional[datetime
     """Laporan HTML mandiri (tanpa aset eksternal) bertema hijau lumut."""
     stamp = generated_at or datetime.now()
     summary = _html_summary(results)
+    screening = _html_screening(results)
     stocks = "".join(_html_stock(item) for item in results)
     disclaimer = "".join(
         f"<li>{_html(point)}</li>" for point in PAGE1_DISCLAIMER
@@ -1040,6 +1093,16 @@ def generate_html(results: List[Dict[str, Any]], generated_at: Optional[datetime
       <span class="chip"><span class="dot"></span> Skenario, bukan rekomendasi investasi</span>
     </div>
   </header>
+
+  <section class="section">
+    <div class="section-head">
+      <div>
+        <h2>Screening Saham</h2>
+        <p class="section-sub">Hasil screening fundamental: skor, coverage, dan rasio utama.</p>
+      </div>
+    </div>
+    {screening}
+  </section>
 
   <section class="section">
     <div class="section-head">

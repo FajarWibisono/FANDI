@@ -74,7 +74,9 @@ def test_generate_html_contains_report_sections_and_theme():
     html = report.generate_html(_sample_results())
     assert html.startswith("<!DOCTYPE html>")
     assert "FANDI" in html
+    assert "Screening Saham" in html
     assert "Ringkasan Saham Terpilih" in html
+    assert html.index("Screening Saham") < html.index("Ringkasan Saham Terpilih")
     assert "Catatan Penting &amp; Disclaimer" in html
     assert "Oil &amp; Gas Test" in html
     assert "Energy &amp; Mining" in html
