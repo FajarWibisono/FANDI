@@ -10,14 +10,46 @@ Menggabungkan pengambilan data SAFS, PRHS, dan FPP:
 
 from __future__ import annotations
 
+import json
 import math
 import time
+from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 import pandas as pd
 import streamlit as st
 import yfinance as yf
 from .constants import FRACTIONAL
+
+# --------------------------------------------------------------------------- #
+# Fallback sektor dari peta peer lokal
+# --------------------------------------------------------------------------- #
+
+_SECTOR_MAP_CACHE: Optional[Dict[str, str]] = None
+_PEER_MAP_PATH = Path(__file__).resolve().parent.parent / "data" / "peers_idx.json"
+
+
+def _sector_map() -> Dict[str, str]:
+    global _SECTOR_MAP_CACHE
+    if _SECTOR_MAP_CACHE is None:
+        mapping: Dict[str, str] = {}
+        try:
+            with _PEER_MAP_PATH.open("r", encoding="utf-8") as handle:
+                raw = json.load(handle)
+            for sector, tickers in raw.items():
+                if not isinstance(tickers, list):
+                    continue
+                for ticker in tickers:
+                    mapping[str(ticker).upper()] = str(sector)
+        except Exception:
+            pass
+        _SECTOR_MAP_CACHE = mapping
+    return _SECTOR_MAP_CACHE
+
+
+def sector_for_ticker(stock: str) -> Optional[str]:
+    """Fallback sektor bila field sector Yahoo tidak tersedia."""
+    return _sector_map().get(str(stock).upper())
 
 # --------------------------------------------------------------------------- #
 # Field Yahoo Finance
@@ -300,6 +332,19 @@ def fetch_stock_data(stock: str) -> Dict[str, Any]:
         try:
             ticker = yf.Ticker(stock)
             info = ticker.info or {}
+            if not info.get("sector"):
+                # Yahoo kadang mengembalikan info parsial; coba sekali lagi.
+                try:
+                    refreshed = yf.Ticker(stock).info or {}
+                    for key in ("sector", "industry", "longName", "shortName"):
+                        if not info.get(key) and refreshed.get(key):
+                            info[key] = refreshed[key]
+                except Exception:
+                    pass
+            if not info.get("sector"):
+                fallback = sector_for_ticker(stock)
+                if fallback:
+                    info["sector"] = fallback
 
             price = None
             for key in ("currentPrice", "regularMarketPrice", "previousClose",

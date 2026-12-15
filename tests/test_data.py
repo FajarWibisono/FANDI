@@ -37,6 +37,13 @@ def test_fx_at_uses_last_rate_before_period():
     assert data.fx_at(series, "2022-01-01", 99.0) == 99.0
 
 
+def test_sector_for_ticker_fallback():
+    assert data.sector_for_ticker("ADRO.JK") == "Energy"
+    assert data.sector_for_ticker("TLKM.JK") == "Communication Services"
+    assert data.sector_for_ticker("BBCA.JK") == "Financial Services"
+    assert data.sector_for_ticker("UNKNOWN.JK") is None
+
+
 def test_shares_by_year():
     balance = pd.DataFrame(
         {"Ordinary Shares Number": [1000.0, 1200.0]},

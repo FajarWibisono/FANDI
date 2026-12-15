@@ -208,6 +208,7 @@ def generate_pdf(results: List[Dict[str, Any]], generated_at: Optional[datetime]
     from reportlab.platypus import (
         HRFlowable,
         Image,
+        KeepTogether,
         PageBreak,
         Paragraph,
         SimpleDocTemplate,
@@ -326,17 +327,19 @@ def generate_pdf(results: List[Dict[str, Any]], generated_at: Optional[datetime]
                 "ROE", "ROA", "DER", "P/E", "P/B", "P/S",
             ]]
             for row in _screening_rows(screening_source):
-                screening_rows.append([_ascii(cell) for cell in row])
+                cells = [_ascii(cell) for cell in row]
+                cells[1] = Paragraph(_esc(row[1]), note_cell)
+                screening_rows.append(cells)
             story.append(table(
                 screening_rows,
-                [width * x for x in (0.13, 0.13, 0.07, 0.06, 0.09,
-                                     0.09, 0.09, 0.08, 0.08, 0.08, 0.08)],
+                [width * x for x in (0.12, 0.17, 0.07, 0.06, 0.08,
+                                     0.085, 0.085, 0.08, 0.08, 0.08, 0.08)],
             ))
             story.append(Spacer(1, 0.45 * cm))
 
         story.append(Paragraph("Ringkasan Saham Terpilih", heading_style))
         summary_rows = [[
-            "Saham", "Harga", "Skor", "P/E", "P/B", "P/S",
+            "Saham", "Sektor", "Harga", "Skor", "P/E", "P/B", "P/S",
             "Target 1 th", "Proyeksi 5 th", "Div. kumulatif",
         ]]
         for item in results:
@@ -358,6 +361,7 @@ def generate_pdf(results: List[Dict[str, Any]], generated_at: Optional[datetime]
             currency = item.get("currency", "IDR")
             summary_rows.append([
                 _ascii(item.get("stock", "")),
+                Paragraph(_esc(item.get("sector") or "Unknown"), note_cell),
                 _money(item.get("price"), currency),
                 f"{metrics.get('score', 0):.1f}",
                 f"{ratios.get('P/E'):.2f}" if ratios.get("P/E") is not None else "N/A",
@@ -367,15 +371,18 @@ def generate_pdf(results: List[Dict[str, Any]], generated_at: Optional[datetime]
                 _money(summary.get("future_mid"), currency) if summary else "N/A",
                 _money(cumulative, currency) if cumulative is not None else "N/A",
             ])
-        story.append(table(summary_rows, [width * x for x in (0.13, 0.10, 0.07, 0.07, 0.07, 0.07, 0.12, 0.13, 0.13)]))
+        story.append(table(
+            summary_rows,
+            [width * x for x in (0.11, 0.13, 0.09, 0.06, 0.065, 0.065, 0.065,
+                                 0.12, 0.13, 0.12)],
+        ))
         story.append(Spacer(1, 0.55 * cm))
 
-        story.append(Paragraph("Catatan Penting &amp; Disclaimer", disclaimer_heading))
         disclaimer_points = [
             Paragraph(f"{index}. {_esc(text)}", disclaimer_style)
             for index, text in enumerate(PAGE1_DISCLAIMER, 1)
         ]
-        story.append(Table(
+        disclaimer_table = Table(
             [[disclaimer_points]],
             colWidths=[width],
             style=TableStyle([
@@ -386,7 +393,11 @@ def generate_pdf(results: List[Dict[str, Any]], generated_at: Optional[datetime]
                 ("TOPPADDING", (0, 0), (-1, -1), 8),
                 ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
             ]),
-        ))
+        )
+        story.append(KeepTogether([
+            Paragraph("Catatan Penting &amp; Disclaimer", disclaimer_heading),
+            disclaimer_table,
+        ]))
         story.append(Spacer(1, 0.4 * cm))
 
     # --------------------------------------------------------- per saham ---

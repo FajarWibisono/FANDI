@@ -158,6 +158,11 @@ def score_table() -> pd.DataFrame:
         ratio = ratio_data[stock]
         rows.append({
             "Saham": stock,
+            "Sektor": (
+                info.get("sector")
+                or (data.get("info") or {}).get("sector")
+                or "Unknown"
+            ),
             "Harga": fmt_money(info.get("price"), data.get("currency", "IDR")),
             "ROE": fmt_value("ROE", ratio.get("ROE")),
             "ROA": fmt_value("ROA", ratio.get("ROA")),
@@ -654,7 +659,11 @@ def build_report_results(selected: List[str]) -> List[Dict[str, Any]]:
         results.append({
             "stock": stock,
             "company_name": info.get("company_name") or stock,
-            "sector": info.get("sector") or "Unknown",
+            "sector": (
+                info.get("sector")
+                or (data.get("info") or {}).get("sector")
+                or "Unknown"
+            ),
             "period": str(info.get("period", ""))[:10],
             "price": info.get("price"),
             "currency": data.get("currency", "IDR"),
