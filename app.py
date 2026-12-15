@@ -43,6 +43,20 @@ st.markdown("""
     }
     .step-pill.active {background: #4F6B3A; color: white; font-weight: 600;}
     .metric-note {color: #5E6B55; font-size: 0.85rem;}
+    div[data-testid="stSidebar"] .st-key-sidebar_restart button {
+        background-color: #FF4B4B !important;
+        border-color: #FF4B4B !important;
+        color: #ffffff !important;
+        font-weight: 600;
+    }
+    div[data-testid="stSidebar"] .st-key-sidebar_restart button:hover {
+        background-color: #E03C3C !important;
+        border-color: #E03C3C !important;
+    }
+    div[data-testid="stSidebar"] .st-key-sidebar_restart button:active {
+        background-color: #C62828 !important;
+        border-color: #C62828 !important;
+    }
 </style>
 """, unsafe_allow_html=True)
 
@@ -203,46 +217,51 @@ def render_sidebar() -> None:
     st.sidebar.markdown("## 🌿 Rekomendasi Screening")
     if not st.session_state.ratio_data:
         st.sidebar.caption("Jalankan screening untuk melihat rekomendasi.")
-        return
-
-    top = recommendations()
-    if not top:
-        st.sidebar.info(
-            "Belum ada saham yang memenuhi syarat rekomendasi. "
-            "Anda tetap bisa memilih saham di langkah Screening."
-        )
-        return
-
-    _, scores, _, coverage = ratios.evaluate_ratios(
-        st.session_state.ratio_data, {}, st.session_state.meta
-    )
-    st.sidebar.caption("Klik saham untuk langsung membuka form valuasi.")
-    for stock in top:
-        label = (
-            f"{stock} · skor {scores.get(stock, 0):.1f} "
-            f"· {coverage.get(stock, 0)}/{len(RATIO_KEYS)}"
-        )
-        clicked = st.sidebar.button(
-            label, key=f"sidebar_{stock}", use_container_width=True
-        )
-        sector = ((st.session_state.meta.get(stock) or {}).get("sector")
-                  or "Sektor tidak diketahui")
-        st.sidebar.caption(f"↳ Sektor: **{sector}**")
-        if clicked:
-            st.session_state.active_stock = stock
-            selected = list(st.session_state.selected)
-            if stock not in selected:
-                selected.append(stock)
-            st.session_state.selected = selected
-            st.session_state.pop("selected_widget", None)
-            st.session_state.step = 2
-            st.rerun()
+    else:
+        top = recommendations()
+        if not top:
+            st.sidebar.info(
+                "Belum ada saham yang memenuhi syarat rekomendasi. "
+                "Anda tetap bisa memilih saham di langkah Screening."
+            )
+        else:
+            _, scores, _, coverage = ratios.evaluate_ratios(
+                st.session_state.ratio_data, {}, st.session_state.meta
+            )
+            st.sidebar.caption("Klik saham untuk langsung membuka form valuasi.")
+            for stock in top:
+                label = (
+                    f"{stock} · skor {scores.get(stock, 0):.1f} "
+                    f"· {coverage.get(stock, 0)}/{len(RATIO_KEYS)}"
+                )
+                clicked = st.sidebar.button(
+                    label, key=f"sidebar_{stock}", use_container_width=True
+                )
+                sector = ((st.session_state.meta.get(stock) or {}).get("sector")
+                          or "Sektor tidak diketahui")
+                st.sidebar.caption(f"↳ Sektor: **{sector}**")
+                if clicked:
+                    st.session_state.active_stock = stock
+                    selected = list(st.session_state.selected)
+                    if stock not in selected:
+                        selected.append(stock)
+                    st.session_state.selected = selected
+                    st.session_state.pop("selected_widget", None)
+                    st.session_state.step = 2
+                    st.rerun()
 
     st.sidebar.markdown("---")
     st.sidebar.markdown(
         "[📄 Data PER/PBV industri di IDX]"
         "(https://www.idx.co.id/id/data-pasar/laporan-statistik/digital-statistic/)"
     )
+    if st.sidebar.button(
+        "🔄 Restart Aplikasi",
+        key="sidebar_restart",
+        use_container_width=True,
+    ):
+        st.session_state.clear()
+        st.rerun()
 
 
 # --------------------------------------------------------------------------- #

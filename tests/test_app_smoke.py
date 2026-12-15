@@ -11,3 +11,4 @@ def test_app_renders_without_exception():
     app.run()
     assert not app.exception
     assert "FANDI" in "\n".join(block.value for block in app.markdown)
+    assert any("Restart Aplikasi" in button.label for button in app.sidebar.button)
